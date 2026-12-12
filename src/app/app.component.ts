@@ -4,6 +4,7 @@ import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { environment } from '../environments/environment';
 import { AnalyticsService } from './service/analytics/analytics.service';
+import { redactPath } from './pages/activity/activity-form';
 
 declare const gtag: Function;
 
@@ -32,8 +33,13 @@ export class AppComponent implements OnDestroy {
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: NavigationEnd) => {
-      gtag('event', 'page_view', { page_path: event.urlAfterRedirects });
-      this._onNavigate(event.urlAfterRedirects);
+      const path = redactPath(event.urlAfterRedirects);
+      // page_location 預設是完整網址（含 #/activity/my/<token>），換成遮蔽後的；
+      // 用 set 讓之後自動收集的事件（捲動、外部連結）也帶遮蔽後的網址
+      const pageLocation = `${location.origin}${location.pathname}#${path}`;
+      gtag('set', { page_location: pageLocation });
+      gtag('event', 'page_view', { page_path: path, page_location: pageLocation });
+      this._onNavigate(path);
     });
 
     window.addEventListener('beforeunload', this._onBeforeUnload);
