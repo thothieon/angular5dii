@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { redactPath } from '../../pages/activity/activity-form';
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
@@ -61,7 +62,9 @@ export class AnalyticsService {
   //
   //  label：自動帶入觸發時的當前頁路徑，方便後端計算漏斗轉換率
   trackClick(type: string, label?: string) {
-    const page = window.location.hash || window.location.pathname;
+    // 專屬報名頁網址含 token，送出前遮掉
+    const hash = window.location.hash;
+    const page = hash ? '#' + redactPath(hash.slice(1)) : redactPath(window.location.pathname);
     fetch(`${environment.apiUrl}/api/pv/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

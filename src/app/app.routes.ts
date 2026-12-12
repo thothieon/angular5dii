@@ -1,6 +1,11 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+    // 官網活動系統（活動系統_規格書.md）
+    { path: 'activity', loadComponent: () => import('./pages/activity/activity-list.component').then(m => m.ActivityListComponent) },
+    { path: 'activity/session/:sid/register', loadComponent: () => import('./pages/activity/activity-register.component').then(m => m.ActivityRegisterComponent) },
+    { path: 'activity/my/:token', loadComponent: () => import('./pages/activity/activity-my.component').then(m => m.ActivityMyComponent) },
+    { path: 'activity/:id', loadComponent: () => import('./pages/activity/activity-detail.component').then(m => m.ActivityDetailComponent) },
     { path: 'j100', loadComponent: () => import('./pages/j100/j100.component').then(m => m.J100Component) },
     { path: 'remittance', loadComponent: () => import('./pages/remittance/remittance.component').then(m => m.RemittanceComponent) },
     { path: 'qac001', loadComponent: () => import('./pages/qac001/qac001.component').then(m => m.Qac001Component) },
@@ -9,9 +14,9 @@ export const routes: Routes = [
     { path: 'linkidiving', loadComponent: () => import('./pages/linkidiving/linkidiving.component').then(m => m.LinkidivingComponent) },
     { path: 'health001', loadComponent: () => import('./pages/health001/health001.component').then(m => m.Health001Component) },
     { path: 'dz05', loadComponent: () => import('./pages/dz05/dz05.component').then(m => m.Dz05Component) },
-    { path: 'dz04', loadComponent: () => import('./pages/dz04/dz04.component').then(m => m.Dz04Component) },
-    { path: 'dz03', loadComponent: () => import('./pages/dz03/dz03.component').then(m => m.Dz03Component) },
-    { path: 'dz02', loadComponent: () => import('./pages/dz02/dz02.component').then(m => m.Dz02Component) },
+    { path: 'dz04', redirectTo: 'activity', pathMatch: 'full' },  // 舊 Google 表單報名頁，改導新活動系統
+    { path: 'dz03', redirectTo: 'activity', pathMatch: 'full' },  // 舊 Google 表單報名頁，改導新活動系統
+    { path: 'dz02', redirectTo: 'activity', pathMatch: 'full' },  // 舊 Google 表單報名頁，改導新活動系統
     { path: 'dz01', loadComponent: () => import('./pages/dz01/dz01.component').then(m => m.Dz01Component) },
     { path: 'd420', loadComponent: () => import('./pages/d420/d420.component').then(m => m.D420Component) },
     { path: 'd410', loadComponent: () => import('./pages/d410/d410.component').then(m => m.D410Component) },
