@@ -1,0 +1,250 @@
+<div class="container-fluid">
+  <app-head></app-head>
+  <div class="act-page" style="max-width: 760px">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+      <li class="breadcrumb-item">首頁</li><li class="breadcrumb-item"><a routerLink="/activity">活動</a></li>
+      <li class="breadcrumb-item" *ngIf="form"><a [routerLink]="['/activity', form.activity.id]">{{ form.activity.title }}</a></li>
+      <li class="breadcrumb-item active">報名</li>
+    </ol></nav>
+
+    <div class="text-center text-muted py-5" *ngIf="loading">讀取中…</div>
+    <div class="alert alert-danger" *ngIf="!form && errorMsg">{{ errorMsg }} <a routerLink="/activity">回活動列表</a></div>
+
+    <!-- ── 送出完成 ── -->
+    <ng-container *ngIf="result && form">
+      <div class="alert" [ngClass]="result.reg_status === 'registered' ? 'alert-success' : 'alert-warning'">
+        <h4 class="alert-heading">{{ result.reg_status === 'registered' ? '報名成功！' : '已登記候補' }}</h4>
+        <div>{{ form.activity.title }}・{{ form.session.start_date | date:'yyyy/M/d' }}</div>
+        <div *ngIf="result.price_plan">價格方案：{{ planLabel(result.price_plan) }}</div>
+        <div *ngIf="result.reg_status === 'waitlist'">您是候補第 <strong>{{ result.waitlist_position }}</strong> 位，候補期間不需繳款。有名額時我們會以 Email 通知您{{ noDeposit ? '' : '繳交定金' }}。</div>
+      </div>
+
+      <div class="alert alert-info mb-3" *ngIf="result.reg_status === 'registered' && !result.deposit">{{ noDepositText }}</div>
+      <div class="alert alert-warning mb-3" *ngIf="result.cert_missing">{{ certReminder }}</div>
+
+      <div class="bank-box mb-3" *ngIf="result.reg_status === 'registered' && result.bank && result.deposit">
+        <div class="mb-2">請匯款定金 <span class="big text-danger">NT$ {{ result.deposit | number }}</span></div>
+        <div class="small mb-2" *ngIf="result.installments.length > 1">
+          付款時程：
+          <div *ngFor="let i of result.installments">{{ i.label }} NT$ {{ i.amount | number }}<span *ngIf="i.due_date">（{{ i.due_date | date:'yyyy/M/d' }} 前）</span></div>
+        </div>
+        <div>銀行代號：<span class="big">{{ result.bank.bank_code }}</span>（{{ result.bank.bank_name }}）</div>
+        <div>帳號：<span class="big">{{ result.bank.account }}</span></div>
+        <div>戶名：{{ result.bank.account_name }}</div>
+        <div class="small text-muted mt-2">匯款後，請到下方的專屬報名頁回報「帳號後五碼」，我們確認後會寄信通知您。</div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="fw-bold mb-1">您的專屬報名頁（請務必保存）</div>
+          <div class="small text-muted mb-2">可查看報名內容、付款進度並回報匯款。我們也已寄到您的 Email，若沒收到請檢查垃圾郵件。</div>
+          <input class="form-control mb-2" [value]="myLink" readonly (focus)="$any($event.target).select()" />
+          <a class="btn btn-primary" [routerLink]="['/activity/my', result.token]">前往專屬報名頁</a>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ── 報名表 ── -->
+    <ng-container *ngIf="form && !result">
+      <h3 class="act-title mb-1">{{ form.activity.title }}</h3>
+      <div class="mb-3">
+        <strong>{{ form.session.start_date | date:'yyyy/M/d' }}<span *ngIf="form.session.end_date && form.session.end_date !== form.session.start_date"> ～ {{ form.session.end_date | date:'M/d' }}</span></strong>
+        <span class="status ms-2" [ngClass]="form.session.status">{{ label(form.session.status) }}</span>
+      </div>
+
+      <!-- 費用（Q57：報名頁顯示方案金額與付款時程） -->
+      <div class="card mb-3" *ngIf="form.session.reg_deadline || form.session.fee_note || form.session.price_plans.length">
+        <div class="card-body">
+          <div class="small text-muted mb-2" *ngIf="form.session.reg_deadline">報名截止：{{ form.session.reg_deadline | date:'yyyy/M/d HH:mm' }}</div>
+          <div class="mb-2" *ngIf="form.session.price_plans.length === 1"><span class="fw-bold">費用：</span>{{ planLabel(form.session.price_plans[0]) }}</div>
+          <div class="mb-2" *ngIf="form.session.price_plans.length > 1">
+            <div class="fw-bold">價格方案</div>
+            <div *ngFor="let pp of form.session.price_plans">{{ planLabel(pp) }}</div>
+          </div>
+          <div class="mb-2" *ngIf="noDeposit"><span class="fw-bold">付款時程：</span>不需預繳定金，現場繳費</div>
+          <div class="mb-2" *ngIf="scheduleRows.length">
+            <div class="fw-bold">付款時程</div>
+            <div *ngFor="let r of scheduleRows">
+              {{ r.label }}：<ng-container *ngIf="r.amount !== null; else byPlan">NT$ {{ r.amount | number }}</ng-container>
+              <ng-template #byPlan>依所選方案計算</ng-template>
+              <span *ngIf="r.due_date">（{{ r.due_date | date:'yyyy/M/d' }} 前）</span>
+            </div>
+          </div>
+          <div style="white-space: pre-wrap" *ngIf="form.session.fee_note">{{ form.session.fee_note }}</div>
+        </div>
+      </div>
+
+      <div class="alert alert-warning" *ngIf="form.session.status === 'waitlist'">此梯次正取已額滿，送出後為候補，候補期間不需繳款。</div>
+      <div class="alert alert-secondary" *ngIf="!canSubmit">此梯次目前無法報名。</div>
+
+      <ng-container *ngIf="canSubmit">
+        <!-- 價格方案（§4.2，多個方案時必選） -->
+        <div class="card mb-3" *ngIf="needsPlanChoice(form.session.price_plans)">
+          <div class="card-body">
+            <div class="fw-bold mb-2">請選擇價格方案<span class="text-danger"> *</span></div>
+            <div class="form-check" *ngFor="let pp of form.session.price_plans; let i = index">
+              <input class="form-check-input" type="radio" [id]="'pp-' + i" name="price_plan" [value]="pp.label" [(ngModel)]="pricePlan" />
+              <label class="form-check-label" [for]="'pp-' + i">{{ planLabel(pp) }}</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 是否為學員（§4.3 老學員簡短版） -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="fw-bold mb-2">請問您是否為 iDiving 學員或會員，並填寫過資料？</div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" id="m-yes" name="member" [value]="true" [(ngModel)]="isMember" />
+              <label class="form-check-label" for="m-yes">是（只需填寫姓名、身分證、手機、Email）</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" id="m-no" name="member" [value]="false" [(ngModel)]="isMember" />
+              <label class="form-check-label" for="m-no">否，第一次報名</label>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngIf="isMember !== null">
+          <div class="card mb-3">
+            <div class="card-header fw-bold">基本資料</div>
+            <div class="card-body row g-3">
+              <ng-container *ngFor="let f of (shortForm ? shortFields : basicFields)">
+                <div class="col-12 col-md-6" *ngIf="visible(f, fields)">
+                  <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }"></ng-container>
+                </div>
+              </ng-container>
+              <div class="col-12">
+                <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: remarkField }"></ng-container>
+              </div>
+              <div class="col-12 small text-muted" *ngIf="shortForm">送出時會核對您的學員資料（姓名、身分證、手機需與當初填寫的一致）。</div>
+            </div>
+          </div>
+
+          <div class="card mb-3" *ngIf="!shortForm">
+            <div class="card-header fw-bold">潛水經驗</div>
+            <div class="card-body row g-3">
+              <div class="col-12" [class.col-md-6]="f.type !== 'multi'" *ngFor="let f of expFields">
+                <ng-container *ngTemplateOutlet="fieldTpl; context: { $implicit: f }"></ng-container>
+              </div>
+              <div class="col-12" *ngIf="needsReviewHint(fields['last_dive_date'])">
+                <div class="alert alert-info py-2 mb-0 small">為確保您的安全，教練將評估是否需要安排複習課。</div>
+              </div>
+              <div class="col-12">
+                <div class="form-label small mb-1">上傳潛水證照（選填，1 張）</div>
+                <div class="form-text mt-0 mb-2">{{ certHint }}</div>
+                <div *ngIf="certImage" class="d-flex align-items-start gap-2 mb-2">
+                  <img [src]="certImage" alt="潛水證照" class="cert-thumb" />
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="removeCert()">拿掉</button>
+                </div>
+                <label class="btn btn-outline-primary btn-sm mb-0" *ngIf="!certImage">
+                  選擇照片
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden #certInput (change)="onCertPicked(certInput)" />
+                </label>
+                <div class="text-danger small mt-1" *ngIf="certError">{{ certError }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-3" *ngIf="form.questions.length">
+            <div class="card-header fw-bold">行程相關訊息</div>
+            <div class="card-body">
+              <div class="mb-3" *ngFor="let q of form.questions">
+                <div class="form-label small mb-1">{{ q.label }}<span class="text-danger" *ngIf="q.required"> *</span></div>
+                <div class="form-text mt-0 mb-1" style="white-space: pre-wrap" *ngIf="q.description">{{ q.description }}</div>
+                <ng-container *ngIf="q.type === 'single'">
+                  <div class="form-check" *ngFor="let o of q.options; let i = index">
+                    <input class="form-check-input" type="radio" [id]="q.id + '-' + i" [name]="q.id" [value]="o" [(ngModel)]="answers[q.id]" />
+                    <label class="form-check-label" [for]="q.id + '-' + i">{{ o }}</label>
+                  </div>
+                  <div class="form-check" *ngIf="q.allow_other">
+                    <input class="form-check-input" type="radio" [id]="q.id + '-other'" [name]="q.id" [value]="OTHER" [(ngModel)]="answers[q.id]" />
+                    <label class="form-check-label" [for]="q.id + '-other'">其他</label>
+                  </div>
+                </ng-container>
+                <ng-container *ngIf="q.type === 'multi'">
+                  <div class="form-check" *ngFor="let o of q.options; let i = index">
+                    <input class="form-check-input" type="checkbox" [id]="q.id + '-' + i"
+                           [checked]="answers[q.id]?.includes(o)" (change)="toggleMulti(q.id, o, $any($event.target).checked)" />
+                    <label class="form-check-label" [for]="q.id + '-' + i">{{ o }}</label>
+                  </div>
+                  <div class="form-check" *ngIf="q.allow_other">
+                    <input class="form-check-input" type="checkbox" [id]="q.id + '-other'"
+                           [checked]="answers[q.id]?.includes(OTHER)" (change)="toggleMulti(q.id, OTHER, $any($event.target).checked)" />
+                    <label class="form-check-label" [for]="q.id + '-other'">其他</label>
+                  </div>
+                </ng-container>
+                <input class="form-control form-control-sm mt-1" *ngIf="picked(answers[q.id])" [(ngModel)]="others['q:' + q.id]"
+                       [name]="'other-' + q.id" placeholder="請填寫其他內容" maxlength="200" />
+                <ng-container *ngIf="q.type === 'yesno'">
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" [id]="q.id + '-y'" [name]="q.id" [value]="true" [(ngModel)]="answers[q.id]" />
+                    <label class="form-check-label" [for]="q.id + '-y'">是</label>
+                  </div>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" [id]="q.id + '-n'" [name]="q.id" [value]="false" [(ngModel)]="answers[q.id]" />
+                    <label class="form-check-label" [for]="q.id + '-n'">否</label>
+                  </div>
+                </ng-container>
+                <textarea class="form-control" rows="2" *ngIf="q.type === 'text'" [(ngModel)]="answers[q.id]" [name]="q.id"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 條款：逐份勾選（§4.5） -->
+          <div class="card mb-3" *ngFor="let t of form.terms">
+            <div class="card-header fw-bold">{{ t.title }}</div>
+            <div class="card-body">
+              <div class="terms-box mb-2">{{ t.body }}</div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" [id]="'t' + t.id" [(ngModel)]="agreed[t.id]" [name]="'t' + t.id" />
+                <label class="form-check-label" [for]="'t' + t.id">我已詳閱並同意「{{ t.title }}」</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="sticky-actions">
+            <div class="alert alert-danger py-2 mb-2" *ngIf="missing.length">請完成：{{ missing.join('、') }}</div>
+            <div class="alert alert-danger py-2 mb-2" *ngIf="errorMsg">
+              {{ errorMsg }}
+              <button class="btn btn-sm btn-outline-danger ms-2" *ngIf="shortForm && errorMsg.includes('查無')" (click)="switchToFull()">改填完整資料</button>
+            </div>
+            <button class="btn btn-lg w-100" [ngClass]="form.session.status === 'waitlist' ? 'btn-warning' : 'btn-primary'"
+                    [disabled]="submitting" (click)="submit()">
+              {{ submitting ? '送出中…' : (form.session.status === 'waitlist' ? '送出候補登記' : '送出報名') }}
+            </button>
+          </div>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+  </div>
+  <app-foot></app-foot>
+</div>
+
+<!-- 固定欄位的輸入框（文字／選單／複選／「其他」自填） -->
+<ng-template #fieldTpl let-f>
+  <label class="form-label small mb-1">{{ f.label }}<span class="text-danger" *ngIf="f.required"> *</span></label>
+  <ng-container [ngSwitch]="f.type">
+    <select class="form-select" *ngSwitchCase="'select'" [(ngModel)]="fields[f.key]" [name]="f.key">
+      <option [ngValue]="undefined" disabled>請選擇</option>
+      <option *ngFor="let o of f.options" [ngValue]="o">{{ o }}</option>
+      <option *ngIf="f.other" [ngValue]="OTHER">其他</option>
+    </select>
+    <div *ngSwitchCase="'multi'">
+      <div class="form-check form-check-inline" *ngFor="let o of f.options; let i = index">
+        <input class="form-check-input" type="checkbox" [id]="f.key + '-' + i"
+               [checked]="fields[f.key]?.includes(o)" (change)="toggleFieldMulti(f, o, $any($event.target).checked)" />
+        <label class="form-check-label" [for]="f.key + '-' + i">{{ o }}</label>
+      </div>
+      <div class="form-check form-check-inline" *ngIf="f.other">
+        <input class="form-check-input" type="checkbox" [id]="f.key + '-other'"
+               [checked]="fields[f.key]?.includes(OTHER)" (change)="toggleFieldMulti(f, OTHER, $any($event.target).checked)" />
+        <label class="form-check-label" [for]="f.key + '-other'">其他</label>
+      </div>
+    </div>
+    <textarea class="form-control" rows="2" *ngSwitchCase="'textarea'" [(ngModel)]="fields[f.key]" [name]="f.key" maxlength="500"></textarea>
+    <input class="form-control" *ngSwitchDefault [type]="f.type" [(ngModel)]="fields[f.key]" [name]="f.key" />
+  </ng-container>
+  <input class="form-control form-control-sm mt-1" *ngIf="f.other && picked(fields[f.key])" [(ngModel)]="others['f:' + f.key]"
+         [name]="'other-' + f.key" placeholder="請填寫" maxlength="200" />
+  <div class="form-text" *ngIf="f.hint">{{ f.hint }}</div>
+</ng-template>

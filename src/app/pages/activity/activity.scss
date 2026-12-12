@@ -1,0 +1,44 @@
+// 官網活動頁共用樣式（沿用 bootstrap）
+.act-page { max-width: 1100px; margin: 0 auto; padding: max(130px, 14vh) 16px 48px; }
+.act-title { font-family: DFKai-sb, serif; }
+
+.cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+  button { border: 1px solid #0d6efd; background: #fff; color: #0d6efd; border-radius: 999px; padding: 6px 18px; }
+  button.active { background: #0d6efd; color: #fff; }
+}
+.loc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px;
+  button { border: 1px solid #ced4da; background: #f8f9fa; color: #495057; border-radius: 999px; padding: 3px 12px; font-size: .9rem; }
+  button.active { background: #212529; border-color: #212529; color: #fff; }
+}
+
+.act-card { height: 100%; cursor: pointer; transition: transform .15s, box-shadow .15s; overflow: hidden;
+  &:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.12); }
+  .cover { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; background: #e9ecef; }
+  .cover-empty { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0d6efd, #20c997); color: #fff; font-size: 2rem; }
+}
+
+.status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700;
+  &.open { background: #d1e7dd; color: #0f5132; }
+  &.waitlist { background: #fff3cd; color: #664d03; }
+  &.full, &.closed { background: #e9ecef; color: #6c757d; }
+}
+
+.rich { line-height: 1.8;
+  ::ng-deep img { max-width: 100%; height: auto; border-radius: 8px; }
+  ::ng-deep table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  ::ng-deep td, ::ng-deep th { border: 1px solid #dee2e6; padding: 6px 10px; }
+}
+.gallery { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory;
+  img { height: 220px; border-radius: 10px; scroll-snap-align: start; flex-shrink: 0; max-width: 90vw; object-fit: cover; }
+}
+.terms-box { white-space: pre-wrap; max-height: 260px; overflow-y: auto; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; font-size: .9rem; }
+.bank-box { background: #f0f7ff; border: 1px solid #b6d4fe; border-radius: 10px; padding: 14px 18px;
+  .big { font-size: 1.3rem; font-weight: 700; letter-spacing: 1px; }
+}
+.sticky-actions { position: sticky; bottom: 0; background: #fff; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #dee2e6; z-index: 5; }
+
+// 行程頁梯次價錢（Q57）
+.price { font-weight: 700; color: #d9480f; }
+
+// 報名表的證照縮圖（Q63）
+.cert-thumb { max-width: 220px; max-height: 160px; border: 1px solid #dee2e6; border-radius: 8px; object-fit: contain; }
